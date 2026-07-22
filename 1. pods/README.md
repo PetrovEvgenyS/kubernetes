@@ -15,9 +15,9 @@
 1. Примените нужный манифест:
 
    ```sh
-   kubectl apply -f "0. example.yaml"
-   kubectl apply -f "1. my-php-app.yaml"
-   kubectl apply -f "2. my-php-app-v1 and service.yaml"
+   kubectl apply -f 01-example.yaml
+   kubectl apply -f 02-my-php-app.yaml
+   kubectl apply -f 03-my-php-app-v1-and-service.yaml
    ```
 
 2. Для доступа к приложению через NodePort используйте IP-адрес любого узла кластера и порт 31200:

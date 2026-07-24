@@ -1,0 +1,10 @@
+Установлен чарт {{ .Chart.Name }} {{ .Chart.Version }} в namespace {{ .Values.namespace.name }}.
+
+Объекты:
+  - Namespace:  {{ .Values.namespace.name }}
+  - Deployment: {{ .Values.deployment.name }}
+  - Service:    {{ .Values.service.name }}
+{{- if .Values.ingress.enabled }}
+  - Ingress:    {{ .Values.ingress.name }}
+    Host:       {{ (index .Values.ingress.hosts 0).host }}
+{{- end }}

@@ -1,0 +1,38 @@
+# Соответствует объектам из ingress-v1-test.yaml
+
+namespace:
+  name: dev-app-evgen
+  create: true
+
+deployment:
+  name: my-web-deployment
+  replicas: 3
+
+image:
+  repository: petrovevgeny/my-php-app
+  tag: "v1.0"
+  pullPolicy: IfNotPresent
+
+containers:
+  name: my-php-app
+
+labels:
+  env: prod
+  app: main
+  owner: Evgeny
+
+service:
+  name: my-single-service
+  type: ClusterIP
+  port: 3000
+  targetPort: 80
+
+ingress:
+  enabled: true
+  name: my-ingress
+  className: external-nginx
+  hosts:
+    - host: my-php.92.63.111.69.fvdsip.ru
+      paths:
+        - path: /
+          pathType: Prefix

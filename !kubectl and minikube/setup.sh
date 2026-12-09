@@ -17,12 +17,12 @@ detect_os() {
     # shellcheck disable=SC1091
     . /etc/os-release
     OS_ID="${ID:-unknown}"
-    if [ "$OS_ID" = "debian" ]; then
+    if [ "$OS_ID" = "debian" ] || [ "$OS_ID" = "ubuntu" ]; then
         PKG_MANAGER="apt"
     elif [ "$OS_ID" = "almalinux" ]; then
         PKG_MANAGER="dnf"
     else
-        echo "ОС не поддерживается: $OS_ID. Поддерживаются только debian и almalinux."
+        echo "ОС не поддерживается: $OS_ID. Поддерживаются: debian, ubuntu, almalinux."
         exit 1
     fi
 }
@@ -55,7 +55,7 @@ install_dependencies() {
 ### Функция отключения SELinux ###
 disable_selinux() {
     if [ "$PKG_MANAGER" = "apt" ]; then
-        magentaprint "SELinux для Debian не настраиваем. Пропускаем шаг."
+        magentaprint "SELinux для Debian/Ubuntu не настраиваем. Пропускаем шаг."
         return
     fi
 

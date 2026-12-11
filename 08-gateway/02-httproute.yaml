@@ -1,19 +1,17 @@
-apiVersion: gateway.networking.k8s.io/v1  # Тот же API, что у Gateway.
-kind: HTTPRoute                            # HTTPRoute — правила маршрутизации HTTP/HTTPS к сервисам.
-metadata:                                  # Метаданные маршрута.
-  name: my-app                             # Имя HTTPRoute.
-  namespace: my-app                          # Должен совпадать с namespace Gateway при allowedRoutes.from: Same.
-spec:                                      # Правила привязки и маршрутизации.
-  hostnames:                               # Host-заголовки, на которые реагирует маршрут (должны совпадать с listener.hostname).
-    - app.example.com
-  parentRefs:                              # К какому Gateway (и какой секции) привязать этот маршрут.
-    - name: my-gateway                     # Имя Gateway из 01-gateway.yaml.
-      sectionName: https-0                 # Конкретный listener (HTTPS на 443). Без sectionName — ко всем подходящим.
-  rules:                                   # Список правил: match → backend (и опционально filters).
-    - backendRefs:                         # Куда отправлять трафик (обычно Service).
-        - name: my-app                     # Имя Service в том же namespace.
-          port: 80                         # Порт Service (не containerPort пода).
-      matches:                             # Условия срабатывания правила (путь, заголовки, метод и т.д.).
-        - path:
-            type: PathPrefix               # PathPrefix — префикс пути (включает / и подпути). Exact — точное совпадение.
-            value: /                       # Корень: весь HTTP-трафик на этот hostname.
+apiVersion: gateway.networking.k8s.io/v1 # Версия API Kubernetes. 'gateway.networking.k8s.io/v1' — API-группа Gateway API.
+kind: HTTPRoute                 # Тип объекта. В данном случае — HTTPRoute.
+metadata:                       # Метаданные HTTPRoute: имя, namespace и т.п.
+  name: my-app-https-redirect   # Имя HTTPRoute. Отдельный маршрут только для редиректа HTTP → HTTPS.
+  namespace: my-app             # Namespace маршрута (при from: Same должен совпадать с Gateway).
+spec:                           # Спецификация HTTPRoute: hostname, привязка к Gateway, правила.
+  hostnames:                    # Host-заголовки, на которые реагирует маршрут.
+    - app.example.com           # Должен совпадать с hostname listener в Gateway.
+  parentRefs:                   # К какому Gateway (и какому listener) привязать этот маршрут.
+    - name: my-gateway          # Имя Gateway (см. 01-gateway.yaml).
+      sectionName: http-0       # Конкретный listener: HTTP на порту 80.
+  rules:                        # Правила: здесь вместо backend — фильтр редиректа.
+    - filters:                  # Фильтры обрабатывают запрос до (или вместо) передачи на Service.
+        - requestRedirect:      # Редирект клиента на другой URL.
+            scheme: https       # Меняем схему на https.
+            statusCode: 301     # 301 — постоянный редирект.
+          type: RequestRedirect # Тип фильтра. BackendRefs не нужны — ответ отдаёт сам Gateway.

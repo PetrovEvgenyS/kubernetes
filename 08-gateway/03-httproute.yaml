@@ -1,17 +1,19 @@
-apiVersion: gateway.networking.k8s.io/v1  # Gateway API.
-kind: HTTPRoute                            # Отдельный маршрут только для редиректа HTTP → HTTPS.
-metadata:
-  name: my-app-https-redirect              # Имя; не путать с основным маршрутом my-app.
-  namespace: my-app                          # Тот же namespace, что у Gateway и основного HTTPRoute.
-spec:
-  hostnames:                               # Тот же hostname, что слушает Gateway на порту 80.
-    - app.example.com
-  parentRefs:
-    - name: my-gateway                     # Тот же Gateway.
-      sectionName: http-0                  # Привязка к HTTP-listener (порт 80), не к https-0.
-  rules:
-    - filters:                             # Фильтры применяются до (или вместо) передачи на backend.
-        - requestRedirect:                 # Встроенный редирект: ответа бэкенду не нужно.
-            scheme: https                  # Меняем схему URL на https (порт 443 по умолчанию).
-            statusCode: 301                # 301 — постоянный редирект. Часто используют 302.
-          type: RequestRedirect            # Тип фильтра. BackendRefs здесь нет — только редирект.
+apiVersion: gateway.networking.k8s.io/v1 # Версия API Kubernetes. 'gateway.networking.k8s.io/v1' — API-группа Gateway API.
+kind: HTTPRoute              # Тип объекта. В данном случае — HTTPRoute.
+metadata:                    # Метаданные HTTPRoute: имя, namespace и т.п.
+  name: my-app               # Имя HTTPRoute. Должно быть уникальным в пределах namespace.
+  namespace: my-app          # Namespace маршрута (при from: Same должен совпадать с Gateway).
+spec:                        # Спецификация HTTPRoute: hostname, привязка к Gateway, правила.
+  hostnames:                 # Host-заголовки, на которые реагирует маршрут.
+    - app.example.com        # Должен совпадать с hostname listener в Gateway.
+  parentRefs:                # К какому Gateway (и какому listener) привязать этот маршрут.
+    - name: my-gateway       # Имя Gateway (см. 01-gateway.yaml).
+      sectionName: https-0   # Конкретный listener: HTTPS на порту 443.
+  rules:                     # Правила маршрутизации: совпадение (matches) → бэкенд (backendRefs).
+    - backendRefs:           # Куда отправлять трафик — обычно на Service.
+        - name: my-app       # Имя Service в том же namespace.
+          port: 80           # Порт Service, на который уходит трафик.
+      matches:               # Условия, при которых срабатывает правило.
+        - path:
+            type: PathPrefix # PathPrefix — совпадение по префиксу пути.
+            value: /         # Корень: весь трафик на этот hostname.

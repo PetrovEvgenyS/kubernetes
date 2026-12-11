@@ -1,0 +1,17 @@
+apiVersion: gateway.networking.k8s.io/v1  # Gateway API.
+kind: HTTPRoute                            # Отдельный маршрут только для редиректа HTTP → HTTPS.
+metadata:
+  name: my-app-https-redirect              # Имя; не путать с основным маршрутом my-app.
+  namespace: my-app                          # Тот же namespace, что у Gateway и основного HTTPRoute.
+spec:
+  hostnames:                               # Тот же hostname, что слушает Gateway на порту 80.
+    - app.example.com
+  parentRefs:
+    - name: my-gateway                     # Тот же Gateway.
+      sectionName: http-0                  # Привязка к HTTP-listener (порт 80), не к https-0.
+  rules:
+    - filters:                             # Фильтры применяются до (или вместо) передачи на backend.
+        - requestRedirect:                 # Встроенный редирект: ответа бэкенду не нужно.
+            scheme: https                  # Меняем схему URL на https (порт 443 по умолчанию).
+            statusCode: 301                # 301 — постоянный редирект. Часто используют 302.
+          type: RequestRedirect            # Тип фильтра. BackendRefs здесь нет — только редирект.

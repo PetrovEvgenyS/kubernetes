@@ -1,0 +1,26 @@
+apiVersion: gateway.networking.k8s.io/v1  # API Gateway API (не networking.k8s.io Ingress).
+kind: Gateway                              # Gateway — точка входа трафика (аналог «Ingress + LB»).
+metadata:                                  # Метаданные объекта.
+  name: my-gateway                         # Имя Gateway. На него ссылаются HTTPRoute через parentRefs.
+  namespace: my-app                          # Namespace. Listener'ы ниже разрешают маршруты только из Same namespace.
+spec:                                      # Желаемое состояние Gateway.
+  gatewayClassName: cilium                 # Класс реализации (контроллер). Должен существовать GatewayClass с таким именем.
+  listeners:                               # Список слушателей: порт + протокол + (опционально) hostname и TLS.
+    - allowedRoutes:                       # Какие HTTPRoute могут привязаться к этому listener.
+        namespaces:
+          from: Same                       # Same — только из того же namespace, что и Gateway. Также: All, Selector.
+      hostname: app.example.com            # DNS-имя, для которого принимает трафик этот listener.
+      name: http-0                         # Имя секции listener. Указывается в HTTPRoute.parentRefs.sectionName.
+      port: 80                             # Порт на Gateway (снаружи кластера / на LoadBalancer).
+      protocol: HTTP                       # Протокол без TLS. Обычно сюда вешают редирект на HTTPS.
+    - allowedRoutes:
+        namespaces:
+          from: Same
+      hostname: app.example.com            # Тот же hostname, что и у HTTP-listener — типичная схема HTTP+HTTPS.
+      name: https-0                        # Имя HTTPS-секции; на неё ссылается основной HTTPRoute приложения.
+      port: 443                            # Стандартный порт HTTPS.
+      protocol: HTTPS                      # HTTPS: нужен блок tls ниже.
+      tls:                                 # Настройки TLS на стороне Gateway (терминация).
+        certificateRefs:                   # Ссылки на Secret с сертификатом (тип kubernetes.io/tls).
+          - name: my-app-tls               # Имя TLS Secret в том же namespace (по умолчанию).
+        mode: Terminate                    # Terminate — TLS обрывается на Gateway. Passthrough — до бэкенда.

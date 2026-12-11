@@ -1,0 +1,19 @@
+apiVersion: gateway.networking.k8s.io/v1  # Тот же API, что у Gateway.
+kind: HTTPRoute                            # HTTPRoute — правила маршрутизации HTTP/HTTPS к сервисам.
+metadata:                                  # Метаданные маршрута.
+  name: my-app                             # Имя HTTPRoute.
+  namespace: my-app                          # Должен совпадать с namespace Gateway при allowedRoutes.from: Same.
+spec:                                      # Правила привязки и маршрутизации.
+  hostnames:                               # Host-заголовки, на которые реагирует маршрут (должны совпадать с listener.hostname).
+    - app.example.com
+  parentRefs:                              # К какому Gateway (и какой секции) привязать этот маршрут.
+    - name: my-gateway                     # Имя Gateway из 01-gateway.yaml.
+      sectionName: https-0                 # Конкретный listener (HTTPS на 443). Без sectionName — ко всем подходящим.
+  rules:                                   # Список правил: match → backend (и опционально filters).
+    - backendRefs:                         # Куда отправлять трафик (обычно Service).
+        - name: my-app                     # Имя Service в том же namespace.
+          port: 80                         # Порт Service (не containerPort пода).
+      matches:                             # Условия срабатывания правила (путь, заголовки, метод и т.д.).
+        - path:
+            type: PathPrefix               # PathPrefix — префикс пути (включает / и подпути). Exact — точное совпадение.
+            value: /                       # Корень: весь HTTP-трафик на этот hostname.

@@ -1,4 +1,4 @@
-# Kubernetes: Gateway API (Gateway и HTTPRoute)
+# Gateway API
 
 ## Описание
 

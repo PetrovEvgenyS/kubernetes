@@ -12,3 +12,42 @@ spec:                                       # Спецификация ClusterIs
       - http01:                             # HTTP-01: ACME ждёт файл по URL http://<domain>/.well-known/acme-challenge/...
           ingress:                          # Решение через Ingress-контроллер (создаёт временный Ingress для challenge).
             class: nginx                    # ingressClassName контроллера, который обслужит challenge (например, nginx).
+
+---
+apiVersion: cert-manager.io/v1              # Версия API Kubernetes. 'cert-manager.io/v1' — API-группа cert-manager.
+kind: ClusterIssuer                         # Тип объекта. В данном случае — ClusterIssuer (CA на весь кластер).
+metadata:                                   # Метаданные ClusterIssuer: имя (namespace не нужен — ресурс кластерный).
+  name: letsencrypt-staging-dns             # Имя ClusterIssuer с проверкой DNS-01 (удобно для wildcard и без открытого HTTP).
+spec:                                       # Спецификация ClusterIssuer: ACME-сервер и способ проверки домена.
+  acme:                                     # ACME — протокол Let's Encrypt (и совместимых CA).
+    email: admin@example.com                # Email для уведомлений ACME-провайдера (например, об истечении).
+    server: https://acme-staging-v02.api.letsencrypt.org/directory  # Staging API Let's Encrypt (тестовые сертификаты, без лимитов prod).
+    privateKeySecretRef:                    # Secret, куда cert-manager сохранит приватный ключ аккаунта ACME.
+      name: letsencrypt-staging-dns-account-key  # Отдельный Secret аккаунта для этого ClusterIssuer.
+    solvers:                                # Способы доказать владение доменом (Challenge).
+      - dns01:                              # DNS-01: ACME проверяет TXT-запись _acme-challenge.<domain> в DNS.
+          cloudflare:                       # Провайдер DNS (пример: Cloudflare). Есть и route53, digitalocean, azureDNS и др.
+            apiTokenSecretRef:              # Ссылка на Secret с API Token Cloudflare (нужны права Zone:DNS:Edit).
+              name: cloudflare-api-token    # Имя Secret (обычно в namespace cert-manager).
+              key: api-token                # Ключ внутри Secret, где лежит токен.
+
+---
+apiVersion: cert-manager.io/v1              # Версия API Kubernetes. 'cert-manager.io/v1' — API-группа cert-manager.
+kind: ClusterIssuer                         # Тип объекта. В данном случае — ClusterIssuer (CA на весь кластер).
+metadata:                                   # Метаданные ClusterIssuer: имя (namespace не нужен — ресурс кластерный).
+  name: letsencrypt-staging-dns-webhook     # Имя ClusterIssuer с DNS-01 через внешний webhook-провайдер.
+spec:                                       # Спецификация ClusterIssuer: ACME-сервер и способ проверки домена.
+  acme:                                     # ACME — протокол Let's Encrypt (и совместимых CA).
+    email: admin@example.com                # Email для уведомлений ACME-провайдера (например, об истечении).
+    server: https://acme-staging-v02.api.letsencrypt.org/directory  # Staging API Let's Encrypt (тестовые сертификаты, без лимитов prod).
+    privateKeySecretRef:                    # Secret, куда cert-manager сохранит приватный ключ аккаунта ACME.
+      name: letsencrypt-staging-dns-webhook-account-key  # Отдельный Secret аккаунта для этого ClusterIssuer.
+    solvers:                                # Способы доказать владение доменом (Challenge).
+      - dns01:                              # DNS-01: ACME проверяет TXT-запись _acme-challenge.<domain> в DNS.
+          webhook:                          # Webhook — для DNS-провайдеров без встроенной поддержки в cert-manager.
+            groupName: acme.example.com     # API group установленного DNS webhook (задаётся чартом/манифестом webhook).
+            solverName: example             # Имя solver внутри webhook (см. документацию конкретного провайдера).
+            config:                         # Произвольная конфигурация, которую читает webhook (поля зависят от провайдера).
+              apiKeySecretRef:              # Пример: ссылка на Secret с ключом DNS API.
+                name: example-dns-api-key   # Имя Secret (обычно в namespace cert-manager).
+                key: api-key                # Ключ внутри Secret.

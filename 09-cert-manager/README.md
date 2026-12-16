@@ -26,7 +26,7 @@
 
 - **01-issuer-selfsigned.yaml** — `Issuer` типа SelfSigned (для тестов/локально) с подробными комментариями.
 - **02-certificate.yaml** — `Certificate` для `app.example.com`, Secret `my-app-tls` (совместимо с `08-gateway`).
-- **03-clusterissuer-letsencrypt.yaml** — `ClusterIssuer` Let's Encrypt Staging (ACME HTTP-01).
+- **03-clusterissuer-letsencrypt.yaml** — три `ClusterIssuer` Let's Encrypt Staging: HTTP-01, DNS-01 (Cloudflare) и DNS-01 (webhook).
 
 ## Быстрый старт
 

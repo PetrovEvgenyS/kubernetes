@@ -1,0 +1,7 @@
+apiVersion: cert-manager.io/v1   # Версия API Kubernetes. 'cert-manager.io/v1' — API-группа cert-manager.
+kind: Issuer                     # Тип объекта. В данном случае — Issuer (CA в рамках одного namespace).
+metadata:                        # Метаданные Issuer: имя, namespace и т.п.
+  name: selfsigned-issuer        # Имя Issuer. Должно быть уникальным в пределах namespace.
+  namespace: my-app              # Namespace, в котором действует этот Issuer.
+spec:                            # Спецификация Issuer: какой центр сертификации использовать.
+  selfSigned: {}                 # SelfSigned — Issuer сам подписывает сертификаты своим ключом (удобно для тестов/локально).

@@ -1,0 +1,14 @@
+apiVersion: cert-manager.io/v1              # Версия API Kubernetes. 'cert-manager.io/v1' — API-группа cert-manager.
+kind: ClusterIssuer                         # Тип объекта. В данном случае — ClusterIssuer (CA на весь кластер).
+metadata:                                   # Метаданные ClusterIssuer: имя (namespace не нужен — ресурс кластерный).
+  name: letsencrypt-staging                 # Имя ClusterIssuer. На него ссылаются Certificate через issuerRef.
+spec:                                       # Спецификация ClusterIssuer: ACME-сервер и способ проверки домена.
+  acme:                                     # ACME — протокол Let's Encrypt (и совместимых CA).
+    email: admin@example.com                # Email для уведомлений ACME-провайдера (например, об истечении).
+    server: https://acme-staging-v02.api.letsencrypt.org/directory  # Staging API Let's Encrypt (тестовые сертификаты, без лимитов prod).
+    privateKeySecretRef:                    # Secret, куда cert-manager сохранит приватный ключ аккаунта ACME.
+      name: letsencrypt-staging-account-key # Имя Secret в namespace cert-manager (создаётся автоматически).
+    solvers:                                # Способы доказать владение доменом (Challenge).
+      - http01:                             # HTTP-01: ACME ждёт файл по URL http://<domain>/.well-known/acme-challenge/...
+          ingress:                          # Решение через Ingress-контроллер (создаёт временный Ingress для challenge).
+            class: nginx                    # ingressClassName контроллера, который обслужит challenge (например, nginx).

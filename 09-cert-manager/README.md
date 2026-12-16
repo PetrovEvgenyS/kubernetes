@@ -1,6 +1,6 @@
 # Cert-manager
 
-**Cert-manager** - контроллер для Kubernetes, который полностью автоматизирует выпуск, хранение и продление TLS/SSL-сертификатов.
+**Cert-manager** — контроллер для Kubernetes, который полностью автоматизирует выпуск, хранение и продление TLS/SSL-сертификатов.
 
 ## Описание
 
@@ -22,8 +22,40 @@
 - **Order** (`orders.acme.cert-manager.io`) — заказ на выпуск сертификата у ACME-сервера (например, Let's Encrypt). Отслеживает статус выполнения заказа.
 - **Challenge** (`challenges.acme.cert-manager.io`) — конкретная проверка владения доменом (HTTP-01 или DNS-01), которую нужно пройти для выполнения Order.
 
-## Проверка
+## Структура
 
-```sh
-kubectl get crd | grep cert-manager
-```
+- **01-issuer-selfsigned.yaml** — `Issuer` типа SelfSigned (для тестов/локально) с подробными комментариями.
+- **02-certificate.yaml** — `Certificate` для `app.example.com`, Secret `my-app-tls` (совместимо с `08-gateway`).
+- **03-clusterissuer-letsencrypt.yaml** — `ClusterIssuer` Let's Encrypt Staging (ACME HTTP-01).
+
+## Быстрый старт
+
+1. Убедитесь, что cert-manager установлен, и проверьте CRD:
+
+   ```sh
+   kubectl get crd | grep cert-manager
+   ```
+
+2. Примените SelfSigned Issuer и Certificate:
+
+   ```sh
+   kubectl create namespace my-app --dry-run=client -o yaml | kubectl apply -f -
+   kubectl apply -f 01-issuer-selfsigned.yaml
+   kubectl apply -f 02-certificate.yaml
+   ```
+
+3. Проверьте ресурсы:
+
+   ```sh
+   kubectl get issuer,certificate,secret -n my-app
+   ```
+
+4. Для ACME (Let's Encrypt Staging) примените ClusterIssuer:
+
+   ```sh
+   kubectl apply -f 03-clusterissuer-letsencrypt.yaml
+   ```
+
+   В `Certificate` замените `issuerRef` на `name: letsencrypt-staging`, `kind: ClusterIssuer`.
+
+Подробные пояснения по полям см. в комментариях внутри манифестов.

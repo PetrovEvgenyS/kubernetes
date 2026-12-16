@@ -1,0 +1,19 @@
+apiVersion: cert-manager.io/v1  # Версия API Kubernetes. 'cert-manager.io/v1' — API-группа cert-manager.
+kind: Certificate               # Тип объекта. В данном случае — Certificate (желаемый TLS-сертификат).
+metadata:                       # Метаданные Certificate: имя, namespace и т.п.
+  name: my-app-tls              # Имя Certificate. Должно быть уникальным в пределах namespace.
+  namespace: my-app             # Namespace, в котором создаётся Certificate и целевой Secret.
+spec:                           # Спецификация Certificate: имена, Issuer, Secret, срок жизни.
+  secretName: my-app-tls        # Имя Secret типа kubernetes.io/tls, куда cert-manager положит crt и key (см. Gateway tls.certificateRefs).
+  issuerRef:                    # Ссылка на Issuer или ClusterIssuer, который подпишет сертификат.
+    name: selfsigned-issuer     # Имя Issuer из 01-issuer-selfsigned.yaml.
+    kind: Issuer                # Issuer — только в этом namespace. Для кластерного CA указывают ClusterIssuer.
+    group: cert-manager.io      # API-группа ресурса Issuer (обычно cert-manager.io).
+  commonName: app.example.com   # CN сертификата (часто совпадает с основным DNS-именем).
+  dnsNames:                     # Список SAN (Subject Alternative Names) — домены, для которых валиден сертификат.
+    - app.example.com           # Основное имя приложения (должно совпадать с hostname в Gateway / HTTPRoute).
+  duration: 2160h               # Срок жизни сертификата (2160h = 90 дней). Потом нужен выпуск нового.
+  renewBefore: 360h             # За сколько до истечения cert-manager начнёт обновление (360h = 15 дней).
+  privateKey:                   # Параметры приватного ключа в Secret.
+    algorithm: RSA              # Алгоритм ключа: RSA или ECDSA.
+    size: 2048                  # Размер ключа RSA в битах (часто 2048 или 4096).

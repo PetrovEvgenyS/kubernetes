@@ -1,0 +1,42 @@
+apiVersion: apps/v1             # Версия API. 'apps/v1' — Deployments, ReplicaSets и т.д.
+kind: Deployment                # Тип объекта — Deployment.
+metadata:
+  name: fileshare               # Имя Deployment.
+spec:
+  replicas: 1                   # Одна реплика: PVC local-path — ReadWriteOnce, том живёт на одной ноде.
+  selector:
+    matchLabels:
+      app: fileshare            # Должен совпадать с template.metadata.labels.
+  strategy:
+    type: Recreate              # Сначала гасит старый Pod, потом поднимает новый — иначе второй Pod не сможет взять RWO-том.
+  template:
+    metadata:
+      labels:
+        app: fileshare
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.30.8
+          ports:
+            - name: http
+              containerPort: 80
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "100Mi"
+            limits:
+              cpu: "100m"
+              memory: "100Mi"
+          volumeMounts:                          # Куда смонтировать volume внутри контейнера.
+            - name: config                       # Должно совпадать с volumes[].name ниже (template.spec.volumes).
+              mountPath: /etc/nginx/conf.d/      # Каталог конфигов Nginx. Ключ default.conf станет файлом здесь.
+            - name: data                         # Имя volume с данными.
+              mountPath: /data                   # Сюда монтируется PVC. location /files смотрит в /data.
+      volumes:                                   # Список volume на уровне Pod (доступны контейнерам).
+        - name: config                           # Локальное имя volume в этом Pod.
+          configMap:                             # Источник — ConfigMap.
+            name: fileshare                      # Имя ConfigMap из 01-configmap.yaml.
+        - name: data                             # Локальное имя volume в этом Pod.
+          persistentVolumeClaim:                 # Источник — PVC.
+            claimName: fileshare                 # Имя PVC из 02-pvc.yaml.

@@ -1,0 +1,32 @@
+apiVersion: v1                    # Версия API Kubernetes. 'v1' — core API (группа core).
+kind: Service                     # Тип объекта. В данном случае — Service.
+metadata:                         # Метаданные Service: имя, метки и т.п.
+  name: fileshare                 # Имя Service. Должно быть уникальным в пределах namespace.
+spec:                             # Спецификация Service: тип, порты, селектор Pod.
+  type: ClusterIP                 # Тип Service: внутренний IP внутри кластера. Снаружи кластера недоступен.
+  ports:
+    - name: http                  # Имя порта (удобно для ссылок и читаемости).
+      protocol: TCP               # Протокол: TCP.
+      port: 80                    # Порт Service внутри кластера (ClusterIP:80).
+      targetPort: 80              # Порт контейнера, куда уходит трафик. Можно указать имя порта, напр. http.
+  selector:                       # К каким Pod направлять трафик.
+    app: fileshare                # Трафик идёт на Pod с меткой app: fileshare.
+
+---
+apiVersion: networking.k8s.io/v1  # Версия API Kubernetes. 'networking.k8s.io/v1' — API-группа networking (Ingress и т.д.).
+kind: Ingress                     # Тип объекта. В данном случае — Ingress (внешний HTTP-доступ к Service).
+metadata:                         # Метаданные Ingress: имя, метки и т.п.
+  name: fileshare                 # Имя Ingress. Должно быть уникальным в пределах namespace.
+spec:                             # Спецификация Ingress: класс контроллера и правила маршрутизации.
+  ingressClassName: traefik       # Какой Ingress-контроллер обрабатывает этот ресурс (здесь Traefik). Класс default — поле можно не указывать.
+  rules:                          # Правила маршрутизации входящего трафика.
+    - host: app.lan               # Хост (Host header), для которого действует правило. Добавьте имя в /etc/hosts.
+      http:                       # Правила для HTTP.
+        paths:                    # Список путей этого хоста.
+          - pathType: Prefix      # Prefix: путь и все вложенные.
+            path: "/"             # Путь: корень. С Prefix подходит любой URL этого хоста.
+            backend:              # Куда направить трафик.
+              service:
+                name: fileshare          # Имя Service (см. выше).
+                port:
+                  number: 80             # Порт Service, на который идёт трафик (spec.ports.port).

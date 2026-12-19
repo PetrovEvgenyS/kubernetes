@@ -76,3 +76,9 @@ kubectl get ingress
 # или
 kubectl get ing
 ```
+
+# IngressClass
+
+```bash
+kubectl get ingressclass
+```

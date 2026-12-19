@@ -1,0 +1,25 @@
+apiVersion: v1            # Версия API Kubernetes. 'v1' — core API (группа core).
+kind: ConfigMap           # Тип объекта. ConfigMap — несекретная конфигурация (ключи/файлы).
+metadata:                 # Метаданные ConfigMap: имя, метки и т.п.
+  name: fileshare         # Имя ConfigMap. На него ссылается volume в Deployment.
+data:                     # Данные в виде ключ → значение (plaintext, не base64).
+  default.conf: |         # Ключ станет именем файла при монтировании как volume.
+    server {
+      listen       80 default_server;
+      server_name  _;
+
+      default_type text/plain;
+
+      location / {
+        return 200 '$hostname\n';
+      }
+
+      location /files {                 # WebDAV: загрузка и список файлов.
+        alias /data;                    # Файлы лежат в PVC, смонтированном в /data.
+        autoindex on;                   # Показать список файлов в каталоге.
+        client_body_temp_path /tmp;
+        dav_methods PUT DELETE MKCOL COPY MOVE;
+        create_full_put_path on;
+        dav_access user:rw group:rw all:r;
+      }
+    }

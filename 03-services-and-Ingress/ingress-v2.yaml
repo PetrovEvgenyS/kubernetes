@@ -1,0 +1,64 @@
+apiVersion: apps/v1       # Версия API Kubernetes. 'apps/v1' — API-группа apps (Deployments, ReplicaSets и т.д.).
+kind: Deployment          # Тип объекта. В данном случае — Deployment.
+metadata:                 # Метаданные Deployment: имя, метки и т.п.
+  name: my-web-deployment # Имя Deployment. Должно быть уникальным в пределах namespace.
+  labels:                 # Метки для организации и выбора объектов.
+    env: prod             # Окружение — продакшн.
+    app: main             # Основной компонент приложения.
+    owner: Evgeny         # Владелец; удобно для фильтрации и учёта ресурсов.
+spec:                     # Спецификация Deployment: реплики, стратегия, шаблон Pod.
+  replicas: 3             # Желаемое число реплик (Pod), которые должен поддерживать Deployment.
+  selector:               # Какие Pod принадлежат этому Deployment (должен совпадать с template.metadata.labels).
+    matchLabels:
+      app: main           # Выбирает Pod с меткой app: main.
+  template:               # Шаблон Pod, которые создаёт Deployment.
+    metadata:             # Метаданные создаваемых Pod.
+      labels:             # Метки Pod (должны совпадать с selector.matchLabels).
+        app: main
+    spec:                 # Спецификация Pod: контейнеры и их настройки.
+      containers:         # Список контейнеров, которые будут запущены в Pod.
+        - name: my-php-app                     # Имя контейнера внутри Pod.
+          image: petrovevgeny/my-php-app:v1.0  # Образ контейнера: my-php-app версии v1.0.
+          ports:                               # Документация портов контейнера (сам по себе доступ снаружи не открывает).
+            - containerPort: 80                # Контейнер слушает на порту 80. Маршрутизация трафика — через Service / Ingress.
+          resources:
+            limits:                            # Жёсткие ограничения ресурсов для контейнера.
+              memory: "128M"                   # Максимум памяти: 128 мегабайт (суффикс M). Часто используют Mi (мебибайты).
+              cpu: "500m"                      # Максимум CPU: 500 milliCPU = 0.5 ядра.
+            requests:                          # Ресурсы, которые планировщик резервирует за контейнером при размещении на ноде.
+              memory: 128M                     # Запрошенная память: 128 мегабайт.
+              cpu: 200m                        # Запрошенный CPU: 200 milliCPU = 0.2 ядра.
+
+---
+apiVersion: v1              # Версия API Kubernetes. 'v1' — core API (группа core).
+kind: Service               # Тип объекта. В данном случае — Service.
+metadata:                   # Метаданные Service: имя, метки и т.п.
+  name: my-single-service   # Имя Service. Должно быть уникальным в пределах namespace.
+spec:                       # Спецификация Service: тип, порты, селектор Pod.
+  type: ClusterIP           # Тип Service: внутренний IP внутри кластера. Снаружи кластера недоступен.
+  ports:
+    - name: app-listener    # Имя порта (удобно для ссылок и читаемости).
+      protocol: TCP         # Протокол: TCP.
+      port: 3000            # Порт Service внутри кластера (ClusterIP:3000).
+      targetPort: 80        # Порт контейнера, куда уходит трафик (3000 → 80).
+  selector:                 # К каким Pod направлять трафик.
+    app: main               # Трафик идёт на Pod с меткой app: main.
+
+---
+apiVersion: networking.k8s.io/v1  # Версия API Kubernetes. 'networking.k8s.io/v1' — API-группа networking (Ingress и т.д.).
+kind: Ingress                     # Тип объекта. В данном случае — Ingress (внешний HTTP-доступ к Service).
+metadata:                         # Метаданные Ingress: имя, метки и т.п.
+  name: my-ingress                # Имя Ingress. Должно быть уникальным в пределах namespace.
+spec:                             # Спецификация Ingress: класс контроллера и правила маршрутизации.
+  ingressClassName: traefik       # Какой Ingress-контроллер обрабатывает этот ресурс (здесь Traefik). Класс default — поле можно не указывать.
+  rules:                          # Правила маршрутизации входящего трафика.
+    - host: app.lan               # Хост (Host header), для которого действует правило.
+      http:                       # Правила для HTTP.
+        paths:                    # Список путей этого хоста.
+          - pathType: Prefix      # Prefix: путь и все вложенные (/, /about, /api/…). Exact — только точное совпадение.
+            path: "/"             # Путь: корень. С Prefix подходит любой URL этого хоста.
+            backend:              # Куда направить трафик.
+              service:
+                name: my-single-service  # Имя Service (см. выше).
+                port:
+                  number: 3000           # Порт Service, на который идёт трафик (spec.ports.port).
